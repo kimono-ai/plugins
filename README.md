@@ -89,9 +89,10 @@ Additional OAuth consent is needed only for missing scopes; reconnecting does
 not grant platform permissions or resource access. See the
 [plugin's access and recovery guidance](./plugins/kimono/README.md).
 
-Version **0.5.1** aligns authorization guidance with platform permissions and
-adds revision-checked replacement of Projeto files. Deploy the matching hosted
-catalog before relying on these workflows. Existing grants may need consent for `projects:read`/`projects:write`;
+Version **0.6.0** teaches the Builder skill to connect Agentes to external MCP
+servers, manage Cofre (vault) secret metadata, destinations, and Agente grants,
+and build one Agente per client. Deploy the matching hosted catalog before
+relying on these workflows. Existing grants may need consent for `vault:read`/`vault:write`;
 refreshing skills or the catalog does not grant scopes or permissions. If a
 tool is absent, report its unavailability instead of inventing a private API
 fallback.

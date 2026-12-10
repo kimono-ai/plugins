@@ -1,6 +1,6 @@
 ---
 name: build-kimono-agents
-description: Create, inspect, edit, test, publish, unpublish, or delete Kimono agents through the canonical Builder. Use when the user wants to change an agent's behavior, build a new agent, test a draft, publish a verified draft, retire an agent, or inspect how an agent is configured.
+description: Create, inspect, edit, test, publish, unpublish, or delete Kimono agents through the canonical Builder, including external MCP connectors, Cofre (vault) secrets and Agente grants, and one-Agente-per-client setups. Use when the user wants to change an agent's behavior, build a new agent, connect an agent to an external MCP server, manage the credentials an agent uses, test a draft, publish a verified draft, retire an agent, or inspect how an agent is configured.
 ---
 
 # Build Kimono Agents
@@ -36,6 +36,80 @@ from the Agente's workflow configuration. `corpus_agent_access_list` and
 extra permissions. A grant alone does not add a Corpus to the workflow or
 publish the Agente. Use `manage-kimono-corpora` for Corpus lifecycle, source
 administration, source-bound file uploads, and the visible Corpus grant set.
+
+## Connect an external MCP server
+
+An Agente reaches an external MCP server through an `McpNode` in its workflow:
+one node per server, configured per Agente. At runtime the Agente gets the
+generic `mcp_list_tools` and `mcp_call_tool` tools, addressed by the node's
+`connector` name.
+
+- Add or edit the node with `agents_workflow_patch`. Its `data` takes `label`,
+  `connector` (lowercase, unique within the Agente), `serverUrl` (public
+  `https` URL without credentials), `transport` (`streamable-http`), `headers`,
+  optional `allowedTools` (absent means every tool the server lists),
+  `deadlineMs` (per-call limit; raise it for long-running server tools), and an
+  `instruction` that tells the Agente when and how to use the server.
+- Credential headers (`Authorization`, `*-Key`, `*Token*`, `*Secret*` and
+  similar) never take a literal value. Reference the Cofre (vault) instead:
+  `Bearer {{vault:name}}`, `{{vault:org:name}}`, or `{{vault:me:name.field}}`.
+  The server injects the value; the model never sees it.
+- For large or chained results, have the Agente pass `saveResultTo` to
+  `mcp_call_tool` and forward the saved file to the next call with
+  `{"$workspaceFile": "<path>"}` instead of copying the text through the model.
+- Publishing validates the node: the URL must pass the platform's network
+  checks, every referenced secret must exist and be accessible, be granted to
+  this Agente, and list the URL's host in its allowed destinations. Read the
+  rejection message; it names the node, header, and secret to fix.
+
+## Manage Cofre secrets
+
+The Cofre stores credentials owned by a person (`USER`) or the organization
+(`ORGANIZATION`). Through MCP you manage metadata, sharing, Agente grants, and
+audit; you cannot create, read, or rotate a secret's value. Ask the user to
+create or rotate the value in the Kimono interface (Cofre), then continue with
+its name.
+
+- Use `vault_secrets_list` and `vault_secret_get` to find a secret, its field
+  names, allowed destinations (`allowedHosts`), and the user's role on it.
+- Set destinations with `vault_secret_update` (`allowedHosts` replaces the
+  whole list). A secret without destinations is never injected into a request.
+- Grant Agentes with `vault_secret_agent_grants_replace` after reading
+  `vault_secret_agent_grants_list`; the call replaces the complete list. Prefer
+  level `USE` (server-side injection). `READ` hands the value to the Agente
+  through a tool; grant it only when the user asks for that explicitly.
+  Targets are one Agente (`AGENT`), all of the owner's Agentes, or all of the
+  organization's Agentes; the organization-wide grant requires an
+  organization secret with destinations.
+- Share with people or groups through `vault_secret_shares_replace` after
+  `vault_secret_shares_list`, keeping at least one `ADMIN`. Personal secrets
+  are not shared.
+- Use `vault_secret_audit_list` to verify who changed, revealed, or granted a
+  secret. Deleting a secret (`vault_secret_delete`) breaks every Agente that
+  references it; check the grants first.
+- Never ask the user to paste a secret value into a conversation, prompt,
+  skill, or workflow field.
+
+## One Agente per client
+
+When a partner serves several end clients with the same capability, build one
+Agente per client from a reference Agente instead of one Agente that switches
+context.
+
+- Keep a reference Agente with the shared workflow, `McpNode`, instructions,
+  and skills. Read it with `agents_draft_get` and apply the same blueprint and
+  workflow to each new Agente through `agents_create`, `agents_draft_patch`,
+  `agents_workflow_patch`, and the skill tools; MCP has no duplicate operation.
+- Put the client's identity, context, and rules in that Agente's instructions,
+  skills, or authorized Corpora, never in shared secrets or another client's
+  Agente.
+- Decide per credential whether it is shared or per client. A credential
+  shared by every client Agente can be one organization secret granted to each
+  Agente (or to all of the organization's Agentes, with destinations). A
+  credential that belongs to one client needs its own secret, granted only to
+  that client's Agente.
+- Give each client Agente a clear name that identifies the client, then
+  validate, preview, and publish each one separately.
 
 ## Test
 
