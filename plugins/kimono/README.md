@@ -38,7 +38,7 @@ original task after connecting, without asking them to repeat it.
 | Intelligence Layer | `use-kimono-intelligence-layer` | Query authorized Projeto/Corpus content and read evidence; use available governance discussions. |
 | Sources | `ingest-kimono-sources` | Upload events and documents to an explicit destination and verify processing/search. |
 | Agente | `use-kimono-agents` | Start, continue, and inspect conversations. |
-| Builder | `build-kimono-agents` | Create, edit, test, publish, and retire Agentes. |
+| Builder | `build-kimono-agents` | Create, edit, test, publish, and retire Agentes, including external MCP connectors and Cofre grants. |
 | Brain | `analyze-with-kimono-brain` | Analyze operational usage, people, conversations, and adoption. |
 
 A Projeto can be one proposal and two people; it does not require a task plan.
@@ -149,8 +149,10 @@ returned. Poll turns and previews with `turns_get` until `terminal: true`.
 
 ## Update and host manifests
 
-Version **0.5.1** aligns plugin guidance with platform authorization and adds
-explicit revision-checked Projeto file replacement.
+Version **0.6.0** adds external MCP connectors (`McpNode`), Cofre secret
+metadata, destinations, sharing, and Agente grants (`vault:read`/`vault:write`),
+and the one-Agente-per-client pattern to the Builder skill. Secret values are
+set only in the Kimono interface.
 Deploy the matching Core/MCP release, update the installed plugin, reload its
 skills, and refresh the remote tool catalog. These are separate steps. A skill
 alone does not prove a tool is available or authorized; do not invent private
